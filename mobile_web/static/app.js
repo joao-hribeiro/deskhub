@@ -67,6 +67,7 @@
     repeat: "\ue040",
     fullscreen: "\ue5d0",
     fullscreen_exit: "\ue5d1",
+    palette: "\ue40a",
   };
 
   const PAGE_META = {
@@ -274,7 +275,6 @@
     statusPc: document.getElementById("status-pc"),
     statusWifi: document.getElementById("status-wifi"),
     pageContainer: document.getElementById("page-container"),
-    btnTheme: document.getElementById("btn-theme"),
     themeModal: document.getElementById("theme-modal"),
     btnThemeClose: document.getElementById("btn-theme-close"),
     themeGrid: document.getElementById("theme-grid"),
@@ -1191,17 +1191,29 @@
   }
 
   function renderShortcuts() {
+    const activeTheme = THEMES.find((t) => t.id === getActiveThemeId()) || THEMES[0];
+    const themeTileHtml = `<button class="tile-btn theme-tile" id="btn-shortcuts-theme" type="button">
+      ${iconMi("palette")}
+      <span class="tile-lbl">Temas</span>
+      <span class="tile-sub">${esc(activeTheme.name)}</span>
+    </button>`;
+
     if (!state.tiles.length) {
-      pageEls.shortcuts.innerHTML = `<div class="media-empty">
-        <span class="mi empty-ico">${MI.grid_view}</span>
-        <div class="empty-title">Nenhum atalho configurado</div>
-        <div class="empty-sub">Inicie o companion no seu PC</div>
+      pageEls.shortcuts.innerHTML = `<div class="shortcuts-empty">
+        <div class="media-empty">
+          <span class="mi empty-ico">${MI.grid_view}</span>
+          <div class="empty-title">Nenhum atalho configurado</div>
+          <div class="empty-sub">Inicie o companion no seu PC</div>
+        </div>
+        ${themeTileHtml}
       </div>`;
+      pageEls.shortcuts.querySelector("#btn-shortcuts-theme")?.addEventListener("click", openThemeModal);
       return;
     }
-    const n = state.tiles.length;
+
+    const n = state.tiles.length + 1;
     const cols = n <= 4 ? 2 : n <= 6 ? 3 : 4;
-    pageEls.shortcuts.innerHTML = `<div class="tiles-grid" style="--cols:${cols}">${state.tiles
+    const tilesHtml = state.tiles
       .map((t, idx) => {
         const lit = state.tileOn.has(idx) ? "lit" : "";
         const dis = !state.pcOnline ? "disabled" : "";
@@ -1210,7 +1222,9 @@
           <span class="tile-lbl">${esc(t.label)}</span>
         </button>`;
       })
-      .join("")}</div>`;
+      .join("");
+
+    pageEls.shortcuts.innerHTML = `<div class="tiles-grid" style="--cols:${cols}">${tilesHtml}${themeTileHtml}</div>`;
 
     pageEls.shortcuts.querySelectorAll("[data-tile-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1218,6 +1232,7 @@
         sendCmd({ type: "shortcut", id: Number(btn.dataset.tileId) });
       });
     });
+    pageEls.shortcuts.querySelector("#btn-shortcuts-theme")?.addEventListener("click", openThemeModal);
   }
 
   function renderWeather() {
@@ -1800,6 +1815,8 @@
     renderThemeGrid();
     if (state.activePage === "stats") {
       renderStats();
+    } else if (state.activePage === "shortcuts") {
+      renderShortcuts();
     }
   }
 
@@ -1812,7 +1829,6 @@
     els.themeModal?.classList.add("hidden");
   }
 
-  els.btnTheme?.addEventListener("click", openThemeModal);
   els.btnThemeClose?.addEventListener("click", closeThemeModal);
   els.themeModal?.addEventListener("click", (ev) => {
     if (ev.target === els.themeModal) closeThemeModal();
