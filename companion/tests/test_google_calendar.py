@@ -55,6 +55,7 @@ def _mock_transport(token_calls: list):
                         "summary": "Reunião Colorida",
                         "location": "Sala 1",
                         "colorId": "11",
+                        "htmlLink": "https://www.google.com/calendar/event?eid=abc123",
                         "start": {"dateTime": start_iso},
                         "end": {"dateTime": end_iso},
                     },
@@ -112,6 +113,7 @@ async def run_tests():
 
     ev_colored = next(e for e in events if "Colorida" in e["title"])
     assert ev_colored["color"] == "#dc2127", f"expected #dc2127, got {ev_colored['color']}"
+    assert ev_colored["url"] == "https://www.google.com/calendar/event?eid=abc123"
     assert not ev_colored["all_day"]
     assert ev_colored["loc"] == "Sala 1"
 

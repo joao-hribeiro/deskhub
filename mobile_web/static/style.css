@@ -1655,6 +1655,16 @@ html, body {
   border-radius: 14px;
   padding: 10px 14px 10px 12px;
 }
+.cal-ev.clickable {
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.cal-ev.clickable:hover {
+  background: var(--card-hi);
+}
+.cal-ev.clickable:active {
+  background: var(--pressed);
+}
 .cal-ev.live {
   border-width: 2px;
 }

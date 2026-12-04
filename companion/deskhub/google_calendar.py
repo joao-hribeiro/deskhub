@@ -320,6 +320,7 @@ async def fetch_google_events(
                 "end": e,
                 "all_day": all_day,
                 "color": color,
+                "url": str(item.get("htmlLink") or ""),
             })
 
     return events

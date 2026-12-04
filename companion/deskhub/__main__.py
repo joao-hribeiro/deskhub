@@ -11,6 +11,7 @@ import pathlib
 import subprocess
 import sys
 import time
+import webbrowser
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
 
@@ -370,6 +371,10 @@ class Companion:
             asyncio.create_task(self.speedtest())
         elif kind == "steam_launch" and self.steam:
             await asyncio.to_thread(self.steam.launch, int(msg.get("appid", 0)))
+        elif kind == "open_url":
+            url = str(msg.get("url") or "").strip()
+            if url.startswith(("https://www.google.com/calendar/", "https://calendar.google.com/")):
+                await asyncio.to_thread(webbrowser.open, url)
         elif kind == "shortcut":
             i = int(msg.get("id", -1))
             if 0 <= i < len(self.tiles):

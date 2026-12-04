@@ -1308,7 +1308,8 @@
     const e = new Date(ev.end * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     const when = ev.all_day ? "Dia todo" : `${s}<br>${e}`;
     const sub = [ev.loc, ev.cal].filter(Boolean).join("  •  ");
-    return `<div class="cal-ev${live ? " live" : ""}" style="${live ? `border-color:${col}` : ""}">
+    const urlAttr = ev.url ? ` data-event-url="${esc(ev.url)}" role="button" tabindex="0"` : "";
+    return `<div class="cal-ev${live ? " live" : ""}${ev.url ? " clickable" : ""}" style="${live ? `border-color:${col}` : ""}"${urlAttr}>
       <span class="cal-ev-bar" style="background:${col}"></span>
       <span class="cal-ev-time">${when}</span>
       <div class="cal-ev-main">
@@ -1505,6 +1506,13 @@
           state.calMonth = d.getMonth();
         }
         renderCalendar();
+      });
+    });
+
+    pageEls.calendar.querySelectorAll("[data-event-url]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const url = card.dataset.eventUrl;
+        if (url) sendCmd({ type: "open_url", url });
       });
     });
   }
