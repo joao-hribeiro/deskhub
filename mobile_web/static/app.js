@@ -214,6 +214,22 @@
            a.getDate() === b.getDate();
   }
 
+  function localDayKey(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function parseDayKey(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function capitalizeFirst(str) {
+    return str ? str.charAt(0).toUpperCase() + str.slice(1) : "";
+  }
+
   const state = {
     wsConnected: false,
     pcOnline: false,
@@ -233,6 +249,9 @@
     tileOn: new Set(),
     events: [],
     eventsDays: 7,
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth(),
+    calSelectedDay: null,
     weather: null,
     net: null,
     steam: null,
@@ -1282,57 +1301,212 @@
     </div>`;
   }
 
+  function renderCalendarEventCard(ev, nowSec) {
+    const live = !ev.all_day && ev.start <= nowSec && ev.end > nowSec;
+    const col = esc(ev.color || "var(--accent2)");
+    const s = new Date(ev.start * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const e = new Date(ev.end * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const when = ev.all_day ? "Dia todo" : `${s}<br>${e}`;
+    const sub = [ev.loc, ev.cal].filter(Boolean).join("  •  ");
+    return `<div class="cal-ev${live ? " live" : ""}" style="${live ? `border-color:${col}` : ""}">
+      <span class="cal-ev-bar" style="background:${col}"></span>
+      <span class="cal-ev-time">${when}</span>
+      <div class="cal-ev-main">
+        <div class="cal-ev-title">${esc(ev.title)}</div>
+        ${sub ? `<div class="cal-ev-sub">${esc(sub)}</div>` : ""}
+      </div>
+    </div>`;
+  }
+
   function renderCalendar() {
     const now = new Date();
     const nowSec = now.getTime() / 1000;
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    const visible = state.events.filter((ev) => ev.end > nowSec);
     const span = state.eventsDays === 1 ? "no próximo dia" : `nos próximos ${state.eventsDays} dias`;
 
-    if (!visible.length) {
-      pageEls.calendar.innerHTML = `<div class="cal-wrap" style="height:100%">
-        <div class="cal-page-title">Próximos</div>
-        <div class="media-empty">
+    // Build 42-day grid (6 weeks, Sunday -> Saturday) for the displayed month
+    const firstOfMonth = new Date(state.calYear, state.calMonth, 1);
+    const gridStart = new Date(state.calYear, state.calMonth, 1 - firstOfMonth.getDay());
+    const monthLabel = capitalizeFirst(
+      firstOfMonth.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).replace(" de ", " ")
+    );
+    const weekdays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+    // Map dayKey -> array of up to 3 dot colors for events overlapping each cell
+    const dayColors = new Map();
+    for (let i = 0; i < 42; i++) {
+      const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+      const cellStartSec = cellDate.getTime() / 1000;
+      const cellEndSec = cellStartSec + 86400;
+      const cols = [];
+      for (const ev of state.events) {
+        if (ev.start < cellEndSec && ev.end > cellStartSec) {
+          const c = ev.color || "var(--accent2)";
+          if (!cols.includes(c)) cols.push(c);
+          if (cols.length >= 3) break;
+        }
+      }
+      if (cols.length) dayColors.set(localDayKey(cellDate), cols);
+    }
+
+    let cellsHtml = "";
+    for (let i = 0; i < 42; i++) {
+      const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+      const key = localDayKey(cellDate);
+      const isOther = cellDate.getMonth() !== state.calMonth;
+      const isToday = sameLocalDay(cellDate, now);
+      const isSelected = state.calSelectedDay === key;
+      const cols = dayColors.get(key) || [];
+      const dotsHtml = cols.length
+        ? `<span class="cal-day-dots">${cols.map((c) => `<span class="cal-day-dot" style="background:${esc(c)}"></span>`).join("")}</span>`
+        : `<span class="cal-day-dots"></span>`;
+      const cls = [
+        "cal-day",
+        isOther ? "other-month" : "",
+        isToday ? "today" : "",
+        isSelected ? "selected" : "",
+        cols.length ? "has-events" : "",
+      ].filter(Boolean).join(" ");
+      cellsHtml += `<button type="button" class="${cls}" data-cal-day="${key}">
+        <span class="cal-day-num">${cellDate.getDate()}</span>
+        ${dotsHtml}
+      </button>`;
+    }
+
+    const leftHtml = `<div class="card cal-month-card">
+      <div class="cal-month-hdr">
+        <div class="cal-month-title">${esc(monthLabel)}</div>
+        <div class="cal-month-nav">
+          <button type="button" class="cal-today-btn" id="btn-cal-today">Hoje</button>
+          <button type="button" class="cal-nav-btn" id="btn-cal-prev" aria-label="Mês anterior">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button type="button" class="cal-nav-btn" id="btn-cal-next" aria-label="Próximo mês">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="cal-weekdays">${weekdays.map((w) => `<div class="cal-weekday">${w}</div>`).join("")}</div>
+      <div class="cal-grid">${cellsHtml}</div>
+    </div>`;
+
+    // Right panel: either selected day's events or all upcoming ("Próximos")
+    let rightTitle = "Próximos";
+    let rightAction = "";
+    let listHtml = "";
+
+    if (state.calSelectedDay) {
+      const selDate = parseDayKey(state.calSelectedDay);
+      const selStartSec = selDate.getTime() / 1000;
+      const selEndSec = selStartSec + 86400;
+      const dateStr = selDate.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+      if (sameLocalDay(selDate, now)) rightTitle = `Hoje • ${selDate.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}`;
+      else if (sameLocalDay(selDate, tomorrow)) rightTitle = `Amanhã • ${selDate.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}`;
+      else rightTitle = capitalizeFirst(dateStr);
+
+      rightAction = `<button type="button" class="cal-reset-btn" id="btn-cal-upcoming">Próximos</button>`;
+      const dayEvents = state.events.filter((ev) => ev.start < selEndSec && ev.end > selStartSec);
+
+      if (!dayEvents.length) {
+        const horizonEnd = new Date(todayStart.getTime() + state.eventsDays * 86400000);
+        let subMsg = state.pcOnline ? "Nenhum compromisso neste dia" : "Inicie o companion no seu PC";
+        if (state.pcOnline && (selDate < todayStart || selDate >= horizonEnd)) {
+          subMsg = `Agenda sincroniza apenas os próximos ${state.eventsDays} dias`;
+        }
+        listHtml = `<div class="media-empty cal-empty">
+          <div class="empty-title">Dia livre</div>
+          <div class="empty-sub">${esc(subMsg)}</div>
+        </div>`;
+      } else {
+        listHtml = `<div class="cal-list">${dayEvents.map((ev) => renderCalendarEventCard(ev, nowSec)).join("")}</div>`;
+      }
+    } else {
+      const visible = state.events.filter((ev) => ev.end > nowSec);
+      if (!visible.length) {
+        listHtml = `<div class="media-empty cal-empty">
           <div class="empty-title">Nada agendado ${span}</div>
           <div class="empty-sub">${state.pcOnline ? "Configure feeds ICS em companion/config.toml" : "Inicie o companion no seu PC"}</div>
-        </div>
-      </div>`;
-      return;
-    }
-
-    const groups = new Map();
-    for (const ev of visible) {
-      const dayDate = ev.start < nowSec ? now : new Date(ev.start * 1000);
-      const dateStr = dayDate.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-      let hdr = dateStr;
-      if (sameLocalDay(dayDate, now)) hdr = `HOJE  •  ${dateStr}`;
-      else if (sameLocalDay(dayDate, tomorrow)) hdr = `AMANHÃ  •  ${dateStr}`;
-      if (!groups.has(hdr)) groups.set(hdr, []);
-      groups.get(hdr).push(ev);
-    }
-
-    let html = `<div class="cal-wrap"><div class="cal-page-title">Próximos</div><div class="cal-list">`;
-    for (const [day, list] of groups.entries()) {
-      html += `<div class="cal-day-hdr">${esc(day)}</div>`;
-      for (const ev of list) {
-        const live = !ev.all_day && ev.start <= nowSec && ev.end > nowSec;
-        const col = esc(ev.color || "var(--accent2)");
-        const s = new Date(ev.start * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-        const e = new Date(ev.end * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-        const when = ev.all_day ? "Dia todo" : `${s}<br>${e}`;
-        const sub = [ev.loc, ev.cal].filter(Boolean).join("  •  ");
-        html += `<div class="cal-ev${live ? " live" : ""}" style="${live ? `border-color:${col}` : ""}">
-          <span class="cal-ev-bar" style="background:${col}"></span>
-          <span class="cal-ev-time">${when}</span>
-          <div class="cal-ev-main">
-            <div class="cal-ev-title">${esc(ev.title)}</div>
-            ${sub ? `<div class="cal-ev-sub">${esc(sub)}</div>` : ""}
-          </div>
         </div>`;
+      } else {
+        const groups = new Map();
+        for (const ev of visible) {
+          const dayDate = ev.start < nowSec ? now : new Date(ev.start * 1000);
+          const dateStr = dayDate.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+          let hdr = dateStr;
+          if (sameLocalDay(dayDate, now)) hdr = `HOJE  •  ${dateStr}`;
+          else if (sameLocalDay(dayDate, tomorrow)) hdr = `AMANHÃ  •  ${dateStr}`;
+          if (!groups.has(hdr)) groups.set(hdr, []);
+          groups.get(hdr).push(ev);
+        }
+        listHtml = `<div class="cal-list">`;
+        for (const [day, list] of groups.entries()) {
+          listHtml += `<div class="cal-day-hdr">${esc(day)}</div>`;
+          for (const ev of list) {
+            listHtml += renderCalendarEventCard(ev, nowSec);
+          }
+        }
+        listHtml += `<div class="cal-end">Sem mais eventos ${span}</div></div>`;
       }
     }
-    html += `<div class="cal-end">Sem mais eventos ${span}</div></div></div>`;
-    pageEls.calendar.innerHTML = html;
+
+    const rightHtml = `<div class="card cal-agenda-card">
+      <div class="cal-agenda-hdr">
+        <div class="cal-page-title">${esc(rightTitle)}</div>
+        ${rightAction}
+      </div>
+      <div class="cal-agenda-scroll">${listHtml}</div>
+    </div>`;
+
+    pageEls.calendar.innerHTML = `<div class="cal-split">${leftHtml}${rightHtml}</div>`;
+
+    pageEls.calendar.querySelector("#btn-cal-prev")?.addEventListener("click", () => {
+      if (state.calMonth === 0) {
+        state.calMonth = 11;
+        state.calYear -= 1;
+      } else {
+        state.calMonth -= 1;
+      }
+      renderCalendar();
+    });
+
+    pageEls.calendar.querySelector("#btn-cal-next")?.addEventListener("click", () => {
+      if (state.calMonth === 11) {
+        state.calMonth = 0;
+        state.calYear += 1;
+      } else {
+        state.calMonth += 1;
+      }
+      renderCalendar();
+    });
+
+    pageEls.calendar.querySelector("#btn-cal-today")?.addEventListener("click", () => {
+      const today = new Date();
+      state.calYear = today.getFullYear();
+      state.calMonth = today.getMonth();
+      state.calSelectedDay = localDayKey(today);
+      renderCalendar();
+    });
+
+    pageEls.calendar.querySelector("#btn-cal-upcoming")?.addEventListener("click", () => {
+      state.calSelectedDay = null;
+      renderCalendar();
+    });
+
+    pageEls.calendar.querySelectorAll("[data-cal-day]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.calDay;
+        if (state.calSelectedDay === key) {
+          state.calSelectedDay = null;
+        } else {
+          state.calSelectedDay = key;
+          const d = parseDayKey(key);
+          state.calYear = d.getFullYear();
+          state.calMonth = d.getMonth();
+        }
+        renderCalendar();
+      });
+    });
   }
 
   function renderGames() {

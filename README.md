@@ -235,7 +235,13 @@ uv run deskhub-calendars
 
 That opens a menu to list, add and remove calendars. Restart the companion afterwards.
 
-- **Google Calendar**: on [calendar.google.com](https://calendar.google.com), open Settings, pick your calendar, go to *Integrate calendar*, and copy the **Secret address in iCal format**. Choose *Add Google Calendar* and paste it. The helper fetches it once to check that it works.
+- **Google Calendar (OAuth2 API — individual event colours)**:
+  1. In [console.cloud.google.com](https://console.cloud.google.com), create or select a project and enable **Google Calendar API** (*APIs & Services → Library*).
+  2. Configure the **OAuth consent screen** (*Google Auth Platform → Audience* or *APIs & Services → OAuth consent screen*) as **External**, and add your Google account email under **Test users** (while the app is in *Testing* mode, Google blocks sign-in with `403: access_denied` for unlisted accounts).
+  3. Under *Credentials → Create Credentials → OAuth client ID*, choose **Desktop app** and copy the **Client ID** and **Client Secret**.
+  4. Run `uv run deskhub-calendars add-google` (or `.\companion\.venv\Scripts\deskhub-calendars.exe add-google` if `uv` is not installed), choose option `1`, paste the Client ID and Client Secret, sign in via the browser (click *Continue* on the unverified-app prompt), and pick the calendars to sync. You can also provide an optional secret ICS URL as a fallback.
+  OAuth tokens are stored in Windows Credential Manager (`keyring`), never in `config.toml`.
+- **Google Calendar (ICS link — single colour per calendar)**: on [calendar.google.com](https://calendar.google.com), open Settings, pick your calendar, go to *Integrate calendar*, and copy the **Secret address in iCal format**. Choose *Add Google Calendar* → option `2` and paste it. The helper fetches it once to check that it works.
 - **Apple iCloud**: create an app-specific password at [account.apple.com](https://account.apple.com) under *Sign-In and Security → App-Specific Passwords*. Choose *Add Apple (iCloud) calendar*, then enter your Apple ID and that password and pick the calendars to show. Private calendars work, so you don't need to make anything public. The password goes into Windows Credential Manager, not into `config.toml`.
   Only calendars stored **in iCloud** come through. Calendars listed under *On My iPhone* exist only on the phone, so nothing else can read them. Turn on iCloud for Calendars (*Settings → your name → iCloud → Calendars*) and merge when asked, or move the events into an iCloud calendar.
 - **Subscribed calendars, or any calendar link**: choose *Add a calendar link*. For an iPhone subscription, find the link under *Settings → Apps → Calendar → Calendar Accounts → Subscribed Calendars*; tap the calendar and copy its **Server** address.
@@ -743,6 +749,7 @@ The board treats the PC as offline once nothing has arrived for 5 seconds. Witho
 ```
 firmware/    ESP-IDF 5.5 + LVGL 9 firmware for the ESP32-S3
 companion/   Python companion: stats, media, calendars, Claude usage, shortcuts, setup
+mobile_web/  Browser/mobile web UI and WebSocket bridge
 docs/        screenshots
 .github/     CI: builds the firmware and runs the companion tests on every push
 ```

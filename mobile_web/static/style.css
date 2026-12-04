@@ -1445,51 +1445,229 @@ html, body {
   min-height: 16px;
 }
 
-/* ---- Calendar Page (ui_calendar.c) ---- */
-.cal-wrap {
-  display: flex;
-  flex-direction: column;
+/* ---- Calendar Page (Split Month + Agenda) ---- */
+.cal-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+}
+.cal-month-card,
+.cal-agenda-card {
+  height: 100%;
+  min-height: 0;
   gap: 10px;
 }
-.cal-page-title {
-  font-size: clamp(22px, 3.8vw, 28px);
+.cal-month-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.cal-month-title {
+  font-size: clamp(16px, 2.4vw, 21px);
   font-weight: 600;
   color: var(--text);
-  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.cal-today-btn,
+.cal-reset-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card-hi);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.cal-today-btn:hover,
+.cal-reset-btn:hover {
+  border-color: var(--accent);
+}
+.cal-today-btn:active,
+.cal-reset-btn:active {
+  background: var(--pressed);
+}
+.cal-nav-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card-hi);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.cal-nav-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.cal-nav-btn:hover {
+  border-color: var(--accent2);
+}
+.cal-nav-btn:active {
+  background: var(--pressed);
+}
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  flex-shrink: 0;
+}
+.cal-weekday {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 0;
+}
+.cal-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.cal-day {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px;
+  cursor: pointer;
+  min-width: 0;
+  min-height: 0;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.cal-day:hover {
+  background: var(--card-hi);
+}
+.cal-day:active {
+  background: var(--pressed);
+}
+.cal-day.other-month {
+  color: var(--dim);
+}
+.cal-day.today {
+  border-color: rgba(255, 178, 36, 0.55);
+  color: var(--accent);
+}
+.cal-day.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.cal-day.selected.other-month {
+  color: var(--on-accent);
+}
+.cal-day-num {
+  font-size: clamp(12px, 1.7vw, 15px);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.cal-day-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 5px;
+}
+.cal-day-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.cal-day.selected .cal-day-dot {
+  background: var(--on-accent) !important;
+}
+.cal-agenda-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.cal-page-title {
+  font-size: clamp(17px, 2.5vw, 22px);
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-agenda-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--card-hi) transparent;
+}
+.cal-empty {
+  height: 100%;
+  min-height: 140px;
 }
 .cal-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 .cal-day-hdr {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--accent);
-  padding-top: 6px;
+  padding-top: 4px;
 }
 .cal-ev {
   display: flex;
   align-items: center;
-  gap: 14px;
-  background: var(--card);
+  gap: 12px;
+  background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 12px 16px 12px 14px;
+  border-radius: 14px;
+  padding: 10px 14px 10px 12px;
 }
 .cal-ev.live {
   border-width: 2px;
 }
 .cal-ev-bar {
   width: 4px;
-  height: 40px;
+  height: 36px;
   border-radius: 2px;
   flex-shrink: 0;
 }
 .cal-ev-time {
-  width: 96px;
+  width: 62px;
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
@@ -1502,7 +1680,7 @@ html, body {
   flex: 1;
 }
 .cal-ev-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--text);
   white-space: nowrap;
@@ -1518,7 +1696,7 @@ html, body {
   text-overflow: ellipsis;
 }
 .cal-end {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
   padding-top: 4px;
 }
@@ -1914,7 +2092,12 @@ html, body {
   .w-stats-lbl, .w-stats-val { font-size: 12px; }
   .w-media-cover { width: 48px; height: 48px; }
   .w-media-play { width: 32px; height: 32px; }
-  .stats-shell, .stats-view, .weather-layout, .games-layout { gap: 8px; }
+  .stats-shell, .stats-view, .weather-layout, .games-layout, .cal-split { gap: 8px; }
+  .cal-month-card, .cal-agenda-card { gap: 6px; }
+  .cal-grid, .cal-weekdays { gap: 2px; }
+  .cal-day { gap: 2px; border-radius: 8px; }
+  .cal-day-dots { height: 4px; }
+  .cal-day-dot { width: 4px; height: 4px; }
   .seg-switch { height: 34px; width: 220px; }
   .seg-btn { font-size: 12px; }
   .arc-card { padding: 8px; }
@@ -2010,6 +2193,19 @@ html, body {
   }
   .timer-layout {
     grid-template-columns: 1fr;
+    height: auto;
+  }
+  .cal-split {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .cal-month-card {
+    height: auto;
+  }
+  .cal-grid {
+    grid-template-rows: repeat(6, 40px);
+  }
+  .cal-agenda-card {
     height: auto;
   }
 }

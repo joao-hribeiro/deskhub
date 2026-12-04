@@ -14,6 +14,8 @@ import tomlkit
 from .__main__ import find_config
 from .calendar_feed import (DEFAULT_CALDAV_URL, KEYRING_SERVICE, _safe_error,
                             caldav_calendars)
+from .google_calendar import (authorize_google, delete_google_creds,
+                              list_google_calendars, save_google_creds)
 
 GOOGLE_COLOR = "#4285f4"
 APPLE_COLOR = "#ff5a5f"
@@ -65,6 +67,10 @@ def save(path: pathlib.Path, doc, feed: dict):
 
 def describe(feed) -> str:
     kind = str(feed.get("type", "ics")).lower()
+    if kind == "google_api":
+        cals = ", ".join(feed.get("calendars") or []) or "primary"
+        fb = " + ICS fallback" if feed.get("url") else ""
+        return f"{feed.get('name', '')}  [Google API {feed.get('account', '')}: {cals}{fb}]"
     if kind == "caldav":
         cals = ", ".join(feed.get("calendars") or []) or "all calendars"
         return f"{feed.get('name', '')}  [iCloud {feed.get('username', '')}: {cals}]"
@@ -85,13 +91,81 @@ def cmd_list(path):
 
 
 def cmd_add_google(path):
-    _add_link(path, """
+    print("""
 Google Calendar
+  1. Google Calendar API (OAuth2 — importa cores individuais dos eventos)
+  2. Secret ICS link (sem login — cor única por agenda)
+""")
+    mode = ask("Choose 1 or 2", "1")
+    if mode == "1":
+        _add_google_api(path)
+        return
+    _add_link(path, """
+Google Calendar (ICS)
   1. Open calendar.google.com on a computer, then Settings (gear icon).
   2. Under "Settings for my calendars" pick the calendar.
   3. Scroll to "Integrate calendar" and copy "Secret address in iCal format".
 Anyone with that address can read the calendar, so don't share it.
 """, "Google", GOOGLE_COLOR)
+
+
+def _add_google_api(path):
+    print("""
+Google Calendar API (OAuth2)
+  1. Open console.cloud.google.com and create/select a project.
+  2. Enable "Google Calendar API" (APIs & Services > Library).
+  3. Configure OAuth consent screen (External > add yourself as Test User).
+  4. Credentials > Create Credentials > OAuth client ID > Desktop app.
+Tokens are stored in your OS credential store, never in config.toml.
+""")
+    client_id = ask("OAuth Client ID (empty to cancel)")
+    if not client_id:
+        return
+    client_secret = getpass.getpass("OAuth Client Secret (hidden): ").strip()
+    if not client_secret:
+        return
+    print("Opening browser for Google authorization...")
+    try:
+        account, creds = authorize_google(client_id, client_secret)
+        found = list_google_calendars(creds)
+    except Exception as e:
+        print(f"Could not connect: {_safe_error(e, client_secret)}")
+        return
+    if not found:
+        print("Connected, but no calendars were found.")
+        return
+
+    print(f"Connected as {account}. Calendars found:")
+    for i, cal in enumerate(found, 1):
+        tag = " (primary)" if cal.get("primary") else ""
+        print(f"  {i}. {cal.get('summary', cal['id'])}{tag}")
+    pick = ask("Numbers to use, comma separated, or 'all'", "1")
+    chosen = []
+    if pick.lower() == "all":
+        chosen = [c["id"] for c in found]
+    else:
+        try:
+            chosen = [found[int(n) - 1]["id"] for n in pick.replace(" ", "").split(",") if n]
+        except (ValueError, IndexError):
+            print("Didn't understand that selection.")
+            return
+
+    name = ask("Name for this calendar", "Google")
+    color = ask_color(GOOGLE_COLOR)
+    fallback_url = ask("Optional fallback ICS URL (empty to skip)")
+    save_google_creds(account, creds)
+    feed = {
+        "type": "google_api",
+        "name": name,
+        "account": account,
+        "calendars": chosen,
+        "color": color,
+    }
+    if fallback_url:
+        feed["url"] = fallback_url
+    save(path, load(path), feed)
+    print(f"Credentials saved to the credential store, feed saved to {path}.")
+    print("Restart the companion to pick it up.")
 
 
 def cmd_add_link(path):
@@ -183,7 +257,9 @@ def cmd_remove(path):
     if not n.isdigit() or not 1 <= int(n) <= len(feeds):
         return
     feed = feeds[int(n) - 1]
-    username = feed.get("username") if str(feed.get("type", "")).lower() == "caldav" else None
+    kind = str(feed.get("type", "")).lower()
+    username = feed.get("username") if kind == "caldav" else None
+    google_acct = feed.get("account") if kind == "google_api" else None
     del feeds[int(n) - 1]
     write(path, doc)
     print("Removed.")
@@ -194,6 +270,9 @@ def cmd_remove(path):
             keyring.delete_password(KEYRING_SERVICE, username)
         except keyring.errors.PasswordDeleteError:
             pass
+    still_google = any(f.get("account") == google_acct for f in feeds)
+    if google_acct and not still_google and ask("Also delete the stored Google OAuth token? (y/n)", "y").lower() == "y":
+        delete_google_creds(google_acct)
 
 
 COMMANDS = {"list": cmd_list, "add-google": cmd_add_google,

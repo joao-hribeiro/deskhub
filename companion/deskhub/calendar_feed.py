@@ -9,6 +9,7 @@ import httpx
 import icalendar
 import recurring_ical_events
 
+from .google_calendar import fetch_google_events
 from .text import ascii_fold
 
 log = logging.getLogger(__name__)
@@ -133,6 +134,18 @@ async def fetch_events(feeds: list[dict], days: int) -> list[dict]:
             kind = str(feed.get("type", "ics")).lower()
             source = (feed.get("url") or "").strip()
             try:
+                if kind == "google_api":
+                    try:
+                        events += await fetch_google_events(client, feed, start, stop, now)
+                        continue
+                    except Exception as e:
+                        if not source:
+                            raise
+                        log.warning(
+                            "google_api %r failed (%s); falling back to ICS",
+                            name or feed.get("account", ""),
+                            _safe_error(e),
+                        )
                 if kind == "caldav":
                     if not feed.get("username"):
                         continue
