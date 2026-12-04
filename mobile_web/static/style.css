@@ -48,6 +48,138 @@
   --pad: clamp(10px, 2vw, 20px);
 }
 
+:root[data-theme="oled"] {
+  --bg: #000000;
+  --rail: #070709;
+  --card: #0f1014;
+  --card-hi: #1b1d24;
+  --border: #1e212a;
+  --pressed: #262934;
+  --text: #f4f6fb;
+  --muted: #98a0b0;
+  --dim: #626978;
+  --accent: #38bdf8;
+  --on-accent: #07131a;
+  --accent-pressed: #1d9fd8;
+  --accent2: #60a5fa;
+  --cyan: #2dd4bf;
+  --data3: #c084fc;
+  --vram: #f472b6;
+  --good: #34d399;
+  --warn: #fbbf24;
+  --bad: #f87171;
+}
+
+:root[data-theme="nord"] {
+  --bg: #2e3440;
+  --rail: #272c36;
+  --card: #3b4252;
+  --card-hi: #434c5e;
+  --border: #4c566a;
+  --pressed: #4c566a;
+  --text: #eceff4;
+  --muted: #d8dee9;
+  --dim: #909ab0;
+  --accent: #88c0d0;
+  --on-accent: #242933;
+  --accent-pressed: #71a8b8;
+  --accent2: #81a1c1;
+  --cyan: #8fbcbb;
+  --data3: #b48ead;
+  --vram: #d08770;
+  --good: #a3be8c;
+  --warn: #ebcb8b;
+  --bad: #bf616a;
+}
+
+:root[data-theme="catppuccin"] {
+  --bg: #1e1e2e;
+  --rail: #181825;
+  --card: #252536;
+  --card-hi: #313244;
+  --border: #3b3d52;
+  --pressed: #45475a;
+  --text: #cdd6f4;
+  --muted: #a6adc8;
+  --dim: #7f849c;
+  --accent: #cba6f7;
+  --on-accent: #181825;
+  --accent-pressed: #b089df;
+  --accent2: #89b4fa;
+  --cyan: #94e2d5;
+  --data3: #f5c2e7;
+  --vram: #fab387;
+  --good: #a6e3a1;
+  --warn: #f9e2af;
+  --bad: #f38ba8;
+}
+
+:root[data-theme="dracula"] {
+  --bg: #1e1f29;
+  --rail: #191a21;
+  --card: #282a36;
+  --card-hi: #343746;
+  --border: #44475a;
+  --pressed: #4d5066;
+  --text: #f8f8f2;
+  --muted: #bfc4d8;
+  --dim: #7b84a6;
+  --accent: #bd93f9;
+  --on-accent: #191a21;
+  --accent-pressed: #a476e8;
+  --accent2: #8be9fd;
+  --cyan: #50fa7b;
+  --data3: #ff79c6;
+  --vram: #ffb86c;
+  --good: #50fa7b;
+  --warn: #ffb86c;
+  --bad: #ff5555;
+}
+
+:root[data-theme="forest"] {
+  --bg: #0c120f;
+  --rail: #101814;
+  --card: #16201b;
+  --card-hi: #213029;
+  --border: #26382f;
+  --pressed: #2d4238;
+  --text: #edf5f0;
+  --muted: #98b0a3;
+  --dim: #657c70;
+  --accent: #5ce0a0;
+  --on-accent: #0c1611;
+  --accent-pressed: #45c487;
+  --accent2: #6ec1ff;
+  --cyan: #5eead4;
+  --data3: #b8a4ff;
+  --vram: #f59ec4;
+  --good: #5ce0a0;
+  --warn: #fbbf24;
+  --bad: #ff6b6b;
+}
+
+:root[data-theme="light"] {
+  --bg: #f1f3f6;
+  --rail: #ffffff;
+  --card: #ffffff;
+  --card-hi: #e9edf2;
+  --border: #dce1e8;
+  --pressed: #dfe4ec;
+  --text: #111827;
+  --muted: #4b5563;
+  --dim: #6b7280;
+  --accent: #d97706;
+  --on-accent: #ffffff;
+  --accent-pressed: #b45309;
+  --accent2: #2563eb;
+  --cyan: #0d9488;
+  --data3: #7c3aed;
+  --vram: #db2777;
+  --good: #16a34a;
+  --warn: #d97706;
+  --bad: #dc2626;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -708,8 +840,8 @@ html, body {
   height: 36px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 178, 36, 0.92);
-  color: var(--bg);
+  background: color-mix(in srgb, var(--accent) 92%, transparent);
+  color: var(--on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1575,7 +1707,7 @@ html, body {
   color: var(--dim);
 }
 .cal-day.today {
-  border-color: rgba(255, 178, 36, 0.55);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--accent);
 }
 .cal-day.selected {
@@ -1989,7 +2121,7 @@ html, body {
   border-radius: 50%;
   border: none;
   background: var(--accent);
-  color: var(--bg);
+  color: var(--on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2083,6 +2215,132 @@ html, body {
   flex: 1;
   height: 54px;
   font-size: 20px;
+}
+
+/* ---- Theme Picker Modal ---- */
+.theme-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.theme-modal-card {
+  width: min(640px, 94vw);
+  max-height: 88dvh;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+.theme-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.theme-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.theme-modal-ico {
+  font-size: 24px;
+  color: var(--accent);
+}
+.theme-modal-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+.theme-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card-hi);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.theme-close-btn:active {
+  background: var(--pressed);
+}
+.theme-close-btn .mi {
+  font-size: 20px;
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.theme-option {
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.12s, background 0.12s, transform 0.08s;
+}
+.theme-option:active {
+  transform: scale(0.98);
+}
+.theme-option.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+}
+.theme-opt-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.theme-opt-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.theme-opt-desc {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.theme-swatches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.theme-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+}
+
+@media (max-width: 520px) {
+  .theme-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---- Compact Landscape (mobile phones ~360-420px tall) ---- */

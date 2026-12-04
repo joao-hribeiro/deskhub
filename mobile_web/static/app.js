@@ -274,6 +274,10 @@
     statusPc: document.getElementById("status-pc"),
     statusWifi: document.getElementById("status-wifi"),
     pageContainer: document.getElementById("page-container"),
+    btnTheme: document.getElementById("btn-theme"),
+    themeModal: document.getElementById("theme-modal"),
+    btnThemeClose: document.getElementById("btn-theme-close"),
+    themeGrid: document.getElementById("theme-grid"),
     btnFullscreen: document.getElementById("btn-fullscreen"),
     sleepOverlay: document.getElementById("sleep-overlay"),
     sleepClockBox: document.getElementById("sleep-clock-box"),
@@ -605,7 +609,7 @@
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
 
-    ctx.strokeStyle = "#262a32";
+    ctx.strokeStyle = cssVar("--border", "#262a32");
     ctx.lineWidth = 1;
     for (let i = 0; i < divLines; i++) {
       const y = divLines === 1 ? Math.round(h / 2) + 0.5 : Math.round((h - 2) * (i / (divLines - 1))) + 1.5;
@@ -1093,14 +1097,14 @@
     if (state.statsView === "internet" && state.netEnabled) {
       const hist = state.net?.hist || [];
       const peak = Math.max(50, ...hist.filter((x) => x > 0));
-      drawLineChart(pageEls.stats.querySelector("#net-chart"), [{ data: hist, color: "#5ed3c6", slots: 120 }], peak, 3, 2);
+      drawLineChart(pageEls.stats.querySelector("#net-chart"), [{ data: hist, color: cssVar("--cyan", "#5ed3c6"), slots: 120 }], peak, 3, 2);
       pageEls.stats.querySelector("#btn-speedtest")?.addEventListener("click", (e) => {
         e.currentTarget.textContent = "Iniciando...";
         sendCmd({ type: "speedtest" });
       });
     } else if (state.pcOnline) {
-      const series = [{ data: state.statsHist.cpu, color: "#6cb4ff", slots: 60 }];
-      if (state.stats?.gpu != null) series.push({ data: state.statsHist.gpu, color: "#5ed3c6", slots: 60 });
+      const series = [{ data: state.statsHist.cpu, color: cssVar("--accent2", "#6cb4ff"), slots: 60 }];
+      if (state.stats?.gpu != null) series.push({ data: state.statsHist.gpu, color: cssVar("--cyan", "#5ed3c6"), slots: 60 });
       drawLineChart(pageEls.stats.querySelector("#stats-chart"), series, 100, 4, 3);
     }
   }
@@ -1711,6 +1715,128 @@
     });
   }
 
+  // ---- Themes ----
+  const THEMES = [
+    {
+      id: "graphite",
+      name: "Graphite",
+      desc: "Padrão escuro com âmbar",
+      swatches: ["#0d0e11", "#16181d", "#ffb224", "#6cb4ff"],
+    },
+    {
+      id: "oled",
+      name: "OLED Black",
+      desc: "Preto puro para telas AMOLED",
+      swatches: ["#000000", "#0f1014", "#38bdf8", "#2dd4bf"],
+    },
+    {
+      id: "nord",
+      name: "Nord",
+      desc: "Cinza ártico e azul gelo",
+      swatches: ["#2e3440", "#3b4252", "#88c0d0", "#a3be8c"],
+    },
+    {
+      id: "catppuccin",
+      name: "Catppuccin Mocha",
+      desc: "Pastel escuro aconchegante",
+      swatches: ["#1e1e2e", "#252536", "#cba6f7", "#89b4fa"],
+    },
+    {
+      id: "dracula",
+      name: "Dracula",
+      desc: "Roxo vibrante e alto contraste",
+      swatches: ["#1e1f29", "#282a36", "#bd93f9", "#50fa7b"],
+    },
+    {
+      id: "forest",
+      name: "Forest",
+      desc: "Verde musgo e menta suave",
+      swatches: ["#0c120f", "#16201b", "#5ce0a0", "#6ec1ff"],
+    },
+    {
+      id: "light",
+      name: "Daylight",
+      desc: "Tema claro para ambientes iluminados",
+      swatches: ["#f1f3f6", "#ffffff", "#d97706", "#2563eb"],
+    },
+  ];
+
+  const THEME_STORAGE_KEY = "deskhub_theme";
+
+  function cssVar(name, fallback = "") {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  }
+
+  function getActiveThemeId() {
+    const cur = document.documentElement.dataset.theme;
+    return THEMES.some((t) => t.id === cur) ? cur : "graphite";
+  }
+
+  function renderThemeGrid() {
+    if (!els.themeGrid) return;
+    const active = getActiveThemeId();
+    els.themeGrid.innerHTML = THEMES.map((t) => {
+      const swatches = t.swatches
+        .map((c) => `<span class="theme-swatch" style="background:${c}"></span>`)
+        .join("");
+      return `<button class="theme-option${t.id === active ? " active" : ""}" type="button" data-theme-id="${t.id}">
+        <div class="theme-opt-info">
+          <div class="theme-opt-name">${esc(t.name)}</div>
+          <div class="theme-opt-desc">${esc(t.desc)}</div>
+        </div>
+        <div class="theme-swatches">${swatches}</div>
+      </button>`;
+    }).join("");
+  }
+
+  function applyTheme(themeId, persist = true) {
+    const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+    if (theme.id === "graphite") {
+      delete document.documentElement.dataset.theme;
+    } else {
+      document.documentElement.dataset.theme = theme.id;
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, theme.id);
+      } catch {}
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", theme.swatches[0]);
+    }
+    renderThemeGrid();
+    if (state.activePage === "stats") {
+      renderStats();
+    }
+  }
+
+  function openThemeModal() {
+    renderThemeGrid();
+    els.themeModal?.classList.remove("hidden");
+  }
+
+  function closeThemeModal() {
+    els.themeModal?.classList.add("hidden");
+  }
+
+  els.btnTheme?.addEventListener("click", openThemeModal);
+  els.btnThemeClose?.addEventListener("click", closeThemeModal);
+  els.themeModal?.addEventListener("click", (ev) => {
+    if (ev.target === els.themeModal) closeThemeModal();
+  });
+  els.themeGrid?.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-theme-id]");
+    if (!btn) return;
+    applyTheme(btn.dataset.themeId, true);
+    closeThemeModal();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && els.themeModal && !els.themeModal.classList.contains("hidden")) {
+      closeThemeModal();
+    }
+  });
+
   // ---- NoSleep & Fullscreen ----
   const noSleep = typeof NoSleep === "function" ? new NoSleep() : null;
 
@@ -1898,6 +2024,7 @@
     });
   }
 
+  applyTheme(getActiveThemeId(), false);
   renderNav();
   renderActivePage();
   updateStatusUi();
