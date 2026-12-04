@@ -10,12 +10,21 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
+  <script>
+    try {
+      const t = localStorage.getItem("deskhub_theme");
+      if (t) document.documentElement.dataset.theme = t;
+    } catch {}
+  </script>
 </head>
 <body>
   <div id="app" class="app-shell" data-nav="left">
     <aside id="nav-rail" class="nav-rail" aria-label="Navegação">
       <nav id="nav-items" class="nav-items"></nav>
       <div class="nav-footer">
+        <button id="btn-theme" class="nav-btn util-btn" type="button" title="Tema">
+          <span class="mi">&#xe40a;</span>
+        </button>
         <button id="btn-fullscreen" class="nav-btn util-btn" type="button" title="Tela cheia">
           <span class="mi">&#xe5d0;</span>
         </button>
@@ -49,6 +58,22 @@
         <button id="btn-alarm-again" class="pill-btn pill-muted" type="button">Repetir</button>
         <button id="btn-alarm-ok" class="pill-btn pill-accent" type="button">Concluir</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Theme Picker Modal -->
+  <div id="theme-modal" class="theme-modal hidden" role="dialog" aria-modal="true" aria-labelledby="theme-modal-title">
+    <div class="theme-modal-card">
+      <div class="theme-modal-head">
+        <div class="theme-modal-title-wrap">
+          <span class="mi theme-modal-ico">&#xe40a;</span>
+          <h2 id="theme-modal-title" class="theme-modal-title">Temas</h2>
+        </div>
+        <button id="btn-theme-close" class="theme-close-btn" type="button" aria-label="Fechar">
+          <span class="mi">&#xe5cd;</span>
+        </button>
+      </div>
+      <div id="theme-grid" class="theme-grid"></div>
     </div>
   </div>
 
